@@ -125,6 +125,15 @@ def test_auto_build_ladder_covers_gap_without_shortfall():
     app.button(key="auto_ladder").click().run()
     assert not app.exception
     assert any("Ladder built" in m.value for m in app.success)
+    # Previously entered costs must not be reused for newly built policies.
+    assert not app.metric
+    for i in (1, 2, 3):
+        if app.checkbox(key=f"act{i}").value:
+            assert app.number_input(key=f"prem{i}").value is None
+            app.number_input(key=f"prem{i}").set_value(100)
+    app.run()
+    assert not app.exception
+    assert not app.error
     assert app.metric[0].value == "$0"
     gap = int(app.metric[1].value.replace("$", "").replace(",", ""))
     coverage = int(app.metric[2].value.replace("$", "").replace(",", ""))

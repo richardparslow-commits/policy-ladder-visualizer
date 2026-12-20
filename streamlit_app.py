@@ -101,7 +101,7 @@ PRESETS = {
         "final_expenses": 25000,
         "liquid_assets": 200000,
         "existing_life": 75000,
-        "existing_life_type": "Permanent (never expires)",
+        "existing_life_type": "Permanent (modeled through year 40)",
         "existing_life_years": 41,
         "act1": True,
         "amt1": 150000,
@@ -199,7 +199,7 @@ def reset_session():
 
 def auto_build_ladder():
     # Runs before the rerun, so it reads the gap from the last render, which matches the
-    # inputs the user is looking at. Premiums are left as entered: the model does not price policies.
+    # inputs the user is looking at. The model does not price policies.
     gap = st.session_state.get("ladder_gap")
     if not gap:
         st.session_state["ladder_note"] = (
@@ -216,14 +216,19 @@ def auto_build_ladder():
         amt = int(rung["amt"])
         st.session_state[f"act{slot}"] = amt > 0
         st.session_state[f"amt{slot}"] = amt
+        st.session_state[f"prem{slot}"] = None if amt > 0 else 0
         if rung["term"] > MODEL_YEARS:
             st.session_state[f"type{slot}"] = "Permanent (whole life)"
         else:
             st.session_state[f"type{slot}"] = "Term"
             st.session_state[f"term{slot}"] = rung["term"]
+    st.session_state.pop("pdf_bytes", None)
     st.session_state["ladder_note"] = (
         "success",
-        "Ladder built: three slots now cover the modeled gap in every year with the least extra coverage. Enter each policy's yearly cost.",
+        "Ladder built to minimize extra modeled coverage over 40 years, not cost. "
+        "Prior premiums were cleared. Enter a new annual cost assumption or "
+        "carrier quote for every included policy to view results. "
+        "This is an illustration, not an insurance recommendation.",
     )
 
 
@@ -395,7 +400,7 @@ with st.sidebar:
                     "Kind of policy",
                     ["Term", "Permanent (whole life)"],
                     key=f"type{i}",
-                    help="Term lasts a set number of years; permanent lasts your whole life.",
+                    help="Term coverage is modeled until expiry. Permanent coverage is modeled through year 40, assuming the policy remains in force.",
                 )
                 p_prem = st.number_input(
                     "Cost per year ($)",
@@ -404,7 +409,7 @@ with st.sidebar:
                     value=None,
                     step=50,
                     key=f"prem{i}",
-                    help="What you pay each year for this policy.",
+                    help="Enter an illustrative annual cost or a carrier quote for this exact policy amount and term. The tool does not estimate premiums.",
                 )
                 if "Term" in p_type:
                     p_term = st.selectbox(
@@ -427,11 +432,11 @@ with st.sidebar:
                 if p_active:
                     policies.append({"amt": p_amt, "term": p_term, "prem": p_prem})
         st.button(
-            "🪜 Auto-build optimal ladder",
+            "🪜 Auto-build illustrative ladder",
             key="auto_ladder",
             width="stretch",
             on_click=auto_build_ladder,
-            help="Sets the three slots to cover the family's gap in every year with the least extra coverage. Premiums are not changed.",
+            help="Models coverage with the least extra death-benefit dollar-years across available term slots. Does not optimize cost or suitability; clears previous premiums.",
         )
         ladder_note = st.session_state.pop("ladder_note", None)
         if ladder_note:
@@ -469,9 +474,9 @@ with st.sidebar:
         )
         existing_life_type = st.selectbox(
             "What kind of policy is it?",
-            ["Term (expires)", "Permanent (never expires)"],
+            ["Term (expires)", "Permanent (modeled through year 40)"],
             key="existing_life_type",
-            help="Term policies expire; permanent (whole life) policies stay in force.",
+            help="Term coverage is modeled until its expiry; permanent coverage is assumed in force through year 40, subject to policy terms.",
         )
         if existing_life_type.startswith("Term"):
             if st.session_state["existing_life_years"] > MODEL_YEARS:
@@ -481,7 +486,7 @@ with st.sidebar:
                 1,
                 MODEL_YEARS,
                 key="existing_life_years",
-                help="Years before this term policy lapses. Choose Permanent above if it never expires.",
+                help="Remaining years until the scheduled term expiration. Choose Permanent if it is a permanent policy.",
             )
         else:
             existing_life_years = (
@@ -513,6 +518,7 @@ except ValueError as exc:
     st.session_state.pop(
         "ladder_gap", None
     )  # Never build a ladder from inputs no longer shown.
+    st.session_state.pop("pdf_bytes", None)
     st.error(str(exc))  # Validators include only field names, never input values.
     st.stop()
 
@@ -609,7 +615,7 @@ if real_rate_pct > 0:
 else:
     income_note = "remaining income, childcare and tuition are funded in full in today’s dollars; no inflation, investment return or taxes are assumed"
 st.caption(
-    f"Planning assumptions: {income_note}. Assets stay constant. All policies start today and are assumed in force until expiry. Premiums are your entered annual quotes, not underwriting estimates."
+    f"Planning assumptions: {income_note}. Assets stay constant. All policies start today and are assumed in force until expiry. Premiums are user-entered cost assumptions or quotes, not underwriting estimates. This illustration is not a quote, approval, guarantee of coverage or suitability recommendation."
 )
 st.markdown(
     f'<span id="app-build" data-revision="{app_revision()}" hidden></span>',
@@ -924,7 +930,7 @@ _dominant = max(_comp_labels, key=lambda c: _row[c])
 _sum = []
 _today_gap = int(df["Gap"][0])
 _sum.append(
-    f"Today’s additional insurance need is <b>${_today_gap:,.0f}</b>, with <b>${int(df['Total Coverage'][0]):,.0f}</b> of proposed coverage."
+    f"Estimated additional coverage need under these assumptions is <b>${_today_gap:,.0f}</b>, with <b>${int(df['Total Coverage'][0]):,.0f}</b> of proposed coverage."
 )
 if worst_shortfall > 0:
     _when = "today" if worst_year == 0 else f"in year {worst_year}"
@@ -934,10 +940,10 @@ if worst_shortfall > 0:
     uncovered = df.loc[shortfall > 0, "Year"]
     _last = int(uncovered.max())
     _sum.append(
-        f"Any added coverage must be in force through year <b>{_last}</b> to address every modeled shortfall. Obtain an individual carrier quote for the required amount and duration; cost depends on underwriting and policy terms."
+        f"The last modeled shortfall occurs in year <b>{_last}</b>. Compare the full timeline and obtain individual carrier quotes; eligibility and cost depend on underwriting and policy terms."
     )
 else:
-    _sum.append("Your proposed ladder covers the modeled need in every year.")
+    _sum.append("Your proposed ladder covers the modeled need in every year if the policies remain in force.")
 if annual_rolloff > 0:
     _sum.append(
         f"As terms expire, annual premiums fall by <b>${annual_rolloff:,.0f}/yr</b> within the model window."
@@ -970,7 +976,7 @@ life_expiry_note = (
     else ""
 )
 # Escape $ as \\$ so Streamlit's markdown doesn't parse the amounts as LaTeX math.
-insight_md = f"💡 **Planning Insight:** Your family has **\\${liquid_assets:,.0f}** in liquid resources plus **\\${existing_life:,.0f}** of existing life coverage{life_expiry_note}. We only need to bridge the remaining **\\${df['Gap'][0]:,.0f}** today. Compare the full timeline before selecting policy amounts and durations."
+insight_md = f"💡 **Planning Insight:** Your family has **\\${liquid_assets:,.0f}** in liquid resources plus **\\${existing_life:,.0f}** of existing life coverage{life_expiry_note}. The modeled additional coverage gap is **\\${df['Gap'][0]:,.0f}** today. Compare the full timeline before selecting policy amounts and durations."
 st.info(insight_md)
 
 if df["Total Coverage"][0] < df["Gap"][0]:
@@ -1069,9 +1075,9 @@ with pdf_col:
 # --- BOTTOM CTA ---
 gap_today = int(df["Gap"][0])
 if gap_today > 0:
-    cta_prompt = f"Your family's coverage gap is real — <b>${gap_today:,.0f}</b> today. See how affordable closing it can be."
+    cta_prompt = f"Based on the inputs, the estimated additional coverage gap today is <b>${gap_today:,.0f}</b>. Actual eligibility, coverage and premiums depend on underwriting and policy terms."
 else:
-    cta_prompt = "Your coverage needs are covered today — but life changes. Get a fresh second opinion."
+    cta_prompt = "The inputs show no modeled shortfall today. Review the full timeline; this estimate does not establish suitability or approval."
 st.markdown(
     f"""
     <div style="text-align:center; margin:1.6rem 0 0.4rem 0;">
