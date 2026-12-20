@@ -70,10 +70,10 @@ def audit_viewport(app):
 
 def exercise_controls(app):
     sidebar = app.locator('[data-testid="stSidebar"]')
-    if sidebar.get_attribute("aria-expanded") == "false":
+    if sidebar.get_attribute("data-collapsed") == "true":
         app.locator('[data-testid="stExpandSidebarButton"]').click()
         app.wait_for_function(
-            "document.querySelector('[data-testid=stSidebar]').getAttribute('aria-expanded') === 'true'",
+            "document.querySelector('[data-testid=stSidebar]').getAttribute('data-collapsed') === 'false'",
             timeout=5000,
         )
     # A collapsed mobile sidebar is also tested by the base layout checks.
@@ -87,7 +87,7 @@ def exercise_controls(app):
     )
     sidebar.locator('[data-testid="stSidebarCollapseButton"] button').click()
     app.wait_for_function(
-        "document.querySelector('[data-testid=stSidebar]').getAttribute('aria-expanded') === 'false'",
+        "document.querySelector('[data-testid=stSidebar]').getAttribute('data-collapsed') === 'true'",
         timeout=5000,
     )
     app.get_by_role("button", name="📌 Save this scenario", exact=True).click()

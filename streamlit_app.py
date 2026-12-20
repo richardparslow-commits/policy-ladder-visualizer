@@ -30,7 +30,7 @@ st.markdown(
     .app-header h1 {{ margin:0; font-size:clamp(1.3rem, 3.6vw, 2.25rem); font-weight:700; line-height:1.4; letter-spacing:-0.02em; color:inherit; font-family:inherit; }}
     .app-header .flag {{ height:42px; width:auto; border-radius:3px; box-shadow:0 1px 3px rgba(0,0,0,0.2); }}
     .app-header .spacer {{ display:none; }}
-    .app-cta {{ background:{PRIMARY_RED}; color:#ffffff; text-decoration:none; font-size:0.95rem; font-weight:600; padding:0.5rem 1.1rem; border-radius:0.5rem; white-space:nowrap; box-shadow:0 1px 2px rgba(0,0,0,0.15); }}
+    .app-header a.app-cta {{ background:{PRIMARY_RED}; color:#ffffff !important; text-decoration:none !important; font-size:0.95rem; font-weight:600; padding:0.5rem 1.1rem; border-radius:0.5rem; white-space:nowrap; box-shadow:0 1px 2px rgba(0,0,0,0.15); }}
     /* Phones: flags stay at the corners, title and CTA stack centered below */
     @media (max-width: 700px) {{
         .app-header {{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }}
