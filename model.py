@@ -222,52 +222,86 @@ def build_df(
 
 
 def optimal_ladder(gap, slots=3, step=LADDER_STEP):
-    """Exact minimum-excess ladder that covers `gap` in every model year.
+    """Minimize modeled excess death-benefit dollar-years, not premiums.
 
-    `gap` holds the required death benefit for years 0..MODEL_YEARS. Each slot is a
-    term from LADDER_TERMS (or permanent) with an amount, and policy i pays in years
-    before its term. For a fixed set of terms the cheapest amounts are a suffix-sum
-    greedy from the longest term back, so every term combination is searched exactly.
-    Returns (policies, excess): policies is a list of {"amt", "term"} dicts sorted by
-    term (amt 0 = unused slot) and excess is coverage above the gap summed over the
-    model years, in dollar-years. Amounts are rounded up to `step` and stay feasible.
+    Search all permitted term combinations and respect the per-policy amount
+    limit. Work in integer amount increments and cover every year, including
+    year 40. Zero-amount slots are unused; permanent means modeled through
+    year 40. Insurer eligibility, costs and suitability are not modeled.
     """
+    if isinstance(slots, bool) or not isinstance(slots, int) or not 1 <= slots <= 3:
+        raise ValueError("slots must be an integer from 1 to 3")
+    if (
+        isinstance(step, bool)
+        or not isinstance(step, int)
+        or not 1 <= step <= MAX_MONEY
+    ):
+        raise ValueError(
+            "step must be a positive whole dollar amount within the policy limit"
+        )
     gap = [_number(g, "gap", math.inf) for g in gap]
     if len(gap) != MODEL_YEARS + 1:
         raise ValueError(
             f"gap must have exactly {MODEL_YEARS + 1} values, one for each year from 0 to {MODEL_YEARS}"
         )
+    cap = MAX_MONEY // step
+
+    def required_units(value):
+        units = math.ceil(value / step)
+        # Prevent floating-point division from rounding a positive gap down.
+        return units + int(units * step < value)
+
     best = None
     for terms in itertools.combinations_with_replacement(LADDER_TERMS, slots):
-        # Year y is covered by policies whose term exceeds y. Segment j is the years
-        # [terms[j-1], terms[j]) where policies j.. are alive; the tail after the last
-        # term is covered by nothing, so the gap there must already be zero.
-        bounds = [0, *terms, MODEL_YEARS + 1]
-        need = [
-            max(gap[bounds[j] : bounds[j + 1]], default=0.0) for j in range(slots + 1)
-        ]
-        if need[slots] > 0:
+        if max(gap) > slots * cap * step or any(gap[terms[-1] :]):
             continue
-        suffix = [0.0] * (
-            slots + 1
-        )  # coverage in segment j, built from the longest term back
-        for j in range(slots - 1, -1, -1):
-            suffix[j] = max(need[j], suffix[j + 1])
-        amounts = [
-            math.ceil(round(suffix[j] - suffix[j + 1], 2) / step) * step
-            for j in range(slots)
-        ]
-        if any(a > MAX_MONEY for a in amounts):
+        groups = [(term, len(list(group))) for term, group in itertools.groupby(terms)]
+        # A segment is covered by the suffix of policies not yet expired.
+        # Group equal expiries so multiple policies can share a large need.
+        lower = []
+        previous = 0
+        for j, (term, count) in enumerate(groups):
+            need = required_units(max(gap[previous:term], default=0))
+            if j:
+                # Earlier needs that cannot fit into shorter rungs must be
+                # carried by the longer rungs.
+                need = max(need, lower[-1] - groups[j - 1][1] * cap)
+            lower.append(need)
+            previous = term
+        suffix = 0
+        amounts = []
+        feasible = True
+        for j in range(len(groups) - 1, -1, -1):
+            term, count = groups[j]
+            required = max(lower[j], suffix)
+            increment = required - suffix
+            if increment > count * cap:
+                feasible = False
+                break
+            # Split each expiry group's increment into permitted policy amounts.
+            for _ in range(count):
+                units = min(increment, cap)
+                amounts.append({"amt": float(units * step), "term": term})
+                increment -= units
+            suffix = required
+        if not feasible:
             continue
-        policies = [{"amt": float(a), "term": t} for a, t in zip(amounts, terms)]
+        policies = sorted(amounts, key=lambda p: (p["term"], -p["amt"]))
         cover = [
             sum(p["amt"] for p in policies if yr < p["term"])
             for yr in range(MODEL_YEARS + 1)
         ]
-        excess = sum(c - g for c, g in zip(cover, gap))
-        key = (excess, sum(p["amt"] > 0 for p in policies), sum(amounts))
+        if any(c < g for c, g in zip(cover, gap)):
+            continue
+        # The gap is constant for all combinations; minimizing total coverage
+        # dollar-years is equivalent and avoids float cancellation in ties.
+        key = (
+            sum(cover),
+            sum(p["amt"] > 0 for p in policies),
+            sum(p["amt"] for p in policies),
+        )
         if best is None or key < best[0]:
-            best = (key, policies, excess)
+            best = (key, policies, sum(c - g for c, g in zip(cover, gap)))
     if best is None:
         terms = ", ".join(str(t) for t in LADDER_TERMS[:-1])
         raise ValueError(

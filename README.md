@@ -18,9 +18,14 @@ simplifications are planning assumptions, not a personalized recommendation.
 
 Up to three proposed policies start today. A term N covers years 0 through N−1;
 permanent coverage is modeled through year 40. Same-year expiries aggregate.
-Premiums are entered annual quotes, summed only while policies remain in force.
-No health-class rating or blended premium estimate is supplied. Roll-off measures
-premiums that stop at expiry; it does not measure savings versus another policy.
+The illustrative auto-builder minimizes extra modeled coverage dollar-years, not
+premiums or policy suitability, in $10,000 increments subject to the per-policy
+limit and permitted terms. Every modeled year must be covered; equal expiries
+may be split across multiple policies. It clears prior premiums so users must
+enter annual cost assumptions or quotes for the revised policy amounts and terms.
+Premiums are summed only while policies remain in force. No health-class rating,
+quote, approval or recommendation is supplied. Roll-off measures premiums that
+stop at expiry; it does not measure savings versus another policy.
 
 Save and compare scenarios within a session. Clear this session discards saved
 inputs and prepared reports. URL scenario sharing and client-name collection have

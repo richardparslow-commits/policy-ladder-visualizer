@@ -259,7 +259,7 @@ def test_optimal_ladder_rejects_amounts_above_policy_limit():
     from model import MAX_MONEY, MODEL_YEARS, optimal_ladder
 
     gap = [0] * (MODEL_YEARS + 1)
-    gap[MODEL_YEARS] = MAX_MONEY + 1
+    gap[MODEL_YEARS] = 3 * MAX_MONEY + 1
     with pytest.raises(ValueError):
         optimal_ladder(gap)
 
@@ -269,3 +269,82 @@ def test_optimal_ladder_requires_one_gap_value_per_year():
 
     with pytest.raises(ValueError):
         optimal_ladder([0, 0, 0])
+
+
+@pytest.mark.parametrize("value", [0.001, 10_000.001, 10_000, 99_999.999])
+def test_optimal_ladder_never_rounds_fractional_gap_down(value):
+    from model import MODEL_YEARS, optimal_ladder
+
+    gap = [0] * MODEL_YEARS + [value]
+    policies, excess = optimal_ladder(gap)
+    assert coverage_by_year(policies)[-1] == math.ceil(value / 10_000) * 10_000
+    assert excess >= 0
+
+
+def test_optimal_ladder_splits_same_expiry_across_policy_limits():
+    from model import MAX_MONEY, MODEL_YEARS, optimal_ladder
+
+    gap = [0] * MODEL_YEARS + [MAX_MONEY + 1]
+    policies, _ = optimal_ladder(gap)
+    assert coverage_by_year(policies)[-1] == MAX_MONEY + 10_000
+    assert all(p["amt"] <= MAX_MONEY for p in policies)
+    assert sum(p["amt"] > 0 for p in policies) == 2
+
+
+def test_optimal_ladder_rounds_cumulative_requirements_not_each_difference():
+    from model import optimal_ladder
+
+    gap = [10_000.01] * 10 + [0.01] * 10 + [0] * 21
+    policies, _ = optimal_ladder(gap)
+    assert coverage_by_year(policies) == [20_000] * 10 + [10_000] * 10 + [0] * 21
+
+
+def test_year_by_year_coverage_premiums_and_existing_policy_expiration():
+    policies = [
+        {"amt": 300_000, "prem": 300, "term": 10},
+        {"amt": 200_000, "prem": 200, "term": 20},
+        {"amt": 100_000, "prem": 400, "term": 30},
+    ]
+    df = build_df(**inputs(policies=policies, existing_life=100_000))
+    for year in range(41):
+        expected_coverage = sum(p["amt"] for p in policies if year < p["term"])
+        expected_premium = sum(p["prem"] for p in policies if year < p["term"])
+        assert df.loc[year, "Total Coverage"] == expected_coverage
+        assert df.loc[year, "Premium"] == expected_premium
+        assert df.loc[year, "Existing Resources"] == (100_000 if year < 10 else 0)
+
+
+@pytest.mark.parametrize(
+    "slots, step", [(0, 10000), (4, 10000), (True, 1), (3, 0), (3, 1.5)]
+)
+def test_optimal_ladder_rejects_invalid_slots_and_step(slots, step):
+    from model import optimal_ladder
+
+    with pytest.raises(ValueError):
+        optimal_ladder([0] * 41, slots=slots, step=step)
+
+
+def test_optimal_ladder_matches_exhaustive_small_oracle(monkeypatch):
+    import itertools
+    import random
+
+    import model
+
+    monkeypatch.setattr(model, "MAX_MONEY", 3)
+    rng = random.Random(42)
+    candidates = [(amount, term) for amount in range(4) for term in model.LADDER_TERMS]
+    # Enumerate every possible two-policy ladder, independent of the solver.
+    covers = [
+        [sum(a for a, t in ladder if year < t) for year in range(41)]
+        for ladder in itertools.combinations_with_replacement(candidates, 2)
+    ]
+    gaps = [[6] * 10 + [2] * 31, [0] * 40 + [5.1]]
+    for _ in range(25):
+        segments = [rng.randint(0, 6) for _ in range(5)]
+        gaps.append([segments[min(year // 10, 4)] for year in range(41)])
+    for gap in gaps:
+        feasible = [sum(c) for c in covers if all(a >= b for a, b in zip(c, gap))]
+        policies, _ = model.optimal_ladder(gap, slots=2, step=1)
+        actual = coverage_by_year(policies)
+        assert all(a >= b for a, b in zip(actual, gap))
+        assert sum(actual) == min(feasible)

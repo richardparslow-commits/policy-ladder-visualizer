@@ -186,7 +186,7 @@ def _summary_figure(frame, payload, Figure, patches):
     assumptions = (
         funding
         + "No inflation or taxes are assumed. Assets remain constant. All policies start today "
-        "and are assumed in force until expiry. Premiums are entered quotes, not underwriting estimates. "
+        "and are assumed in force until expiry. Costs are user-entered assumptions. Illustration only; not a quote or recommendation. "
         "Roll-off is not a comparison with the cost of a single policy. Detailed figures follow on pages 2 and 3."
     )
     fig.text(
