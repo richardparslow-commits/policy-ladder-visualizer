@@ -225,10 +225,12 @@ def auto_build_ladder():
     st.session_state.pop("pdf_bytes", None)
     st.session_state["ladder_note"] = (
         "success",
-        "Ladder built to minimize extra modeled coverage over 40 years, not cost. "
-        "Prior premiums were cleared. Enter a new annual cost assumption or "
-        "carrier quote for every included policy to view results. "
-        "This is an illustration, not an insurance recommendation.",
+        (
+            "Ladder built to minimize extra modeled coverage over 40 years, not cost. "
+            "Prior premiums were cleared. Enter a new annual cost assumption or "
+            "carrier quote for every included policy to view results. "
+            "This is an illustration, not an insurance recommendation."
+        ),
     )
 
 
