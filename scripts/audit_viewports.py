@@ -93,6 +93,12 @@ def exercise_controls(app):
     app.get_by_role("button", name="📌 Save this scenario", exact=True).click()
     app.get_by_text("Compare with saved", exact=True).click()
     app.get_by_role("button", name="🧹 Clear this session", exact=True).click()
+    # A reset reruns the entire app; verify its effects before sending another event.
+    app.get_by_text("Compare with saved", exact=True).wait_for(state="hidden")
+    app.wait_for_function(
+        """() => document.querySelectorAll('[data-testid="stMetricValue"]')[1]?.textContent.trim() === "$1,595,000" """,
+        timeout=30000,
+    )
     app.get_by_role("button", name="Prepare PDF report", exact=True).click()
     app.get_by_role("button", name="📕 Download PDF report", exact=True).wait_for(
         timeout=30000
@@ -127,8 +133,8 @@ def main():
                 except (CheckError, PlaywrightError) as exc:
                     failed = True
                     print(f"FAIL: {browser_name} {name} ({type(exc).__name__})")
-                    if isinstance(exc, CheckError):
-                        print(str(exc))
+                    # CI uses only synthetic values; include the failing selector.
+                    print(str(exc))
                 finally:
                     try:
                         screenshot(
