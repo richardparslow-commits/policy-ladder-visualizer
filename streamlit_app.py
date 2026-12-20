@@ -945,7 +945,9 @@ if worst_shortfall > 0:
         f"The last modeled shortfall occurs in year <b>{_last}</b>. Compare the full timeline and obtain individual carrier quotes; eligibility and cost depend on underwriting and policy terms."
     )
 else:
-    _sum.append("Your proposed ladder covers the modeled need in every year if the policies remain in force.")
+    _sum.append(
+        "Your proposed ladder covers the modeled need in every year if the policies remain in force."
+    )
 if annual_rolloff > 0:
     _sum.append(
         f"As terms expire, annual premiums fall by <b>${annual_rolloff:,.0f}/yr</b> within the model window."

@@ -332,9 +332,7 @@ def test_optimal_ladder_matches_exhaustive_small_oracle(monkeypatch):
 
     monkeypatch.setattr(model, "MAX_MONEY", 3)
     rng = random.Random(42)
-    candidates = [
-        (amount, term) for amount in range(4) for term in model.LADDER_TERMS
-    ]
+    candidates = [(amount, term) for amount in range(4) for term in model.LADDER_TERMS]
     # Enumerate every possible two-policy ladder, independent of the solver.
     covers = [
         [sum(a for a, t in ladder if year < t) for year in range(41)]
