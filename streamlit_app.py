@@ -30,6 +30,19 @@ st.markdown(
     [data-testid="stSidebar"] [data-testid="stSliderThumbValue"] p {{
         color: light-dark(currentColor, #ff8585);
     }}
+    /* Restore contrast for secondary text without changing the dark palette. */
+    [data-testid="stSliderTickBar"] p,
+    [data-testid="stMetricDelta"] p {{
+        color: light-dark(#3e5265, currentColor);
+    }}
+    /* Plotly sets SVG fills inline. Only override its muted light-theme gray
+       and the blue annotation text, never traces, legend swatches or markers. */
+    [data-testid="stPlotlyChart"] text[style*="fill: rgb(128, 132, 149)"] {{
+        fill: light-dark(#3e5265, #808495) !important;
+    }}
+    [data-testid="stPlotlyChart"] text.annotation-text[style*="fill: rgb(30, 136, 229)"] {{
+        fill: light-dark(#145a88, {ACCENT_BLUE}) !important;
+    }}
     /* App header: flags at the corners, title + CTA beside each other */
     .app-header {{ display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:16px; margin:0.2rem 0 0.4rem 0; }}
     .app-header h1 {{ margin:0; font-size:clamp(1.3rem, 3.6vw, 2.25rem); font-weight:700; line-height:1.4; letter-spacing:-0.02em; color:inherit; font-family:inherit; }}
