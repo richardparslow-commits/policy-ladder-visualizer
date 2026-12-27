@@ -42,8 +42,26 @@ jobs:
       - run: python -m playwright install --with-deps ${{ matrix.browser }}
       - name: Start app under test
         run: |
-          python -m streamlit run streamlit_app.py --server.address 127.0.0.1 > /tmp/policy-app.log 2>&1 &
+          python -m streamlit run streamlit_app.py --server.address 127.0.0.1 --server.port 8501 > /tmp/policy-app.log 2>&1 &
           echo "APP_PID=$!" >> "$GITHUB_ENV"
+      - name: Wait for local Streamlit readiness
+        run: |
+          deadline=$((SECONDS + 60))
+          while (( SECONDS < deadline )); do
+            if ! kill -0 "$APP_PID" 2>/dev/null; then
+              echo "::error::Streamlit exited before becoming ready"
+              tail -n 25 /tmp/policy-app.log
+              exit 1
+            fi
+            if [[ "$(curl -fs --max-time 1 http://127.0.0.1:8501/_stcore/health)" == ok ]]; then
+              echo "Streamlit ready"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "::error::Streamlit did not become ready within 60 seconds"
+          tail -n 25 /tmp/policy-app.log
+          exit 1
       - name: Exercise responsive UI with synthetic data
         env:
           APP_URL: http://127.0.0.1:8501/

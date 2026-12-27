@@ -5,6 +5,7 @@ import time
 from pathlib import Path
 from urllib.parse import urlsplit
 
+from playwright.sync_api import Error as BrowserError
 from playwright.sync_api import TimeoutError as BrowserTimeout
 
 from build_info import app_revision
@@ -52,7 +53,7 @@ def load_app(page):
     if len(expected) != 16 or any(c not in "0123456789abcdef" for c in expected):
         raise CheckError("Invalid expected revision")
     page.set_default_timeout(5000)
-    last_navigation = 0
+    last_navigation = float("-inf")
     last_wake_attempt = float("-inf")
     while time.monotonic() < deadline:
         remaining_ms = max(1, int((deadline - time.monotonic()) * 1000))
@@ -63,6 +64,23 @@ def load_app(page):
                 )
             except BrowserTimeout:
                 pass
+            except BrowserError as exc:
+                # Only retry a local server that is not yet accepting connections.
+                refusal = (
+                    "ERR_CONNECTION_REFUSED",
+                    "Connection refused",
+                    "Could not connect to server",
+                    "Could not connect to the server",
+                )
+                if urlsplit(url).hostname not in {"localhost", "127.0.0.1"} or not any(
+                    reason in str(exc) for reason in refusal
+                ):
+                    raise
+                left = int((deadline - time.monotonic()) * 1000)
+                if left <= 0:
+                    break
+                page.wait_for_timeout(min(1000, left))
+                continue
             last_navigation = time.monotonic()
         # Community Cloud presents an explicit wake button after inactivity;
         # reloading alone leaves the app asleep. Use the observed public control
