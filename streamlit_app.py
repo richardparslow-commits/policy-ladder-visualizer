@@ -25,6 +25,11 @@ st.markdown(
     <style>
     /* Keep native sidebar and metric surfaces paired with Streamlit's theme text. */
     .stMetric {{ padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0; border-top: 5px solid {PRIMARY_RED}; }}
+    /* Follow Streamlit's color-scheme, not the operating system preference. */
+    [data-testid="stSidebar"] [role="tab"][aria-selected="true"] p,
+    [data-testid="stSidebar"] [data-testid="stSliderThumbValue"] p {{
+        color: light-dark(currentColor, #ff8585);
+    }}
     /* App header: flags at the corners, title + CTA beside each other */
     .app-header {{ display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:16px; margin:0.2rem 0 0.4rem 0; }}
     .app-header h1 {{ margin:0; font-size:clamp(1.3rem, 3.6vw, 2.25rem); font-weight:700; line-height:1.4; letter-spacing:-0.02em; color:inherit; font-family:inherit; }}
