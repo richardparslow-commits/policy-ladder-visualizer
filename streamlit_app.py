@@ -23,8 +23,8 @@ st.set_page_config(page_title="Life Policy Pilot | Gap Analysis Pro", layout="wi
 st.markdown(
     f"""
     <style>
-    .stMetric {{ background-color: #ffffff; padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0; border-top: 5px solid {PRIMARY_RED}; }}
-    [data-testid="stSidebar"] {{ background-color: #f8f9fa; }}
+    /* Keep native sidebar and metric surfaces paired with Streamlit's theme text. */
+    .stMetric {{ padding: 15px; border-radius: 10px; border: 1px solid #e2e8f0; border-top: 5px solid {PRIMARY_RED}; }}
     /* App header: flags at the corners, title + CTA beside each other */
     .app-header {{ display:grid; grid-template-columns:auto minmax(0,1fr) auto auto; align-items:center; gap:16px; margin:0.2rem 0 0.4rem 0; }}
     .app-header h1 {{ margin:0; font-size:clamp(1.3rem, 3.6vw, 2.25rem); font-weight:700; line-height:1.4; letter-spacing:-0.02em; color:inherit; font-family:inherit; }}
@@ -967,7 +967,7 @@ if saved_df is not None:
             "Compared with your saved scenario, today's gap is <b>unchanged</b>."
         )
 st.markdown(
-    f"""<div style="background:#f4f6f8; border-left:5px solid {ACCENT_BLUE}; padding:0.85rem 1.1rem; border-radius:6px; margin:0.7rem 0;">
+    f"""<div style="background:var(--secondary-background-color, transparent); color:inherit; border-left:5px solid {ACCENT_BLUE}; padding:0.85rem 1.1rem; border-radius:6px; margin:0.7rem 0;">
 <b>In plain English:</b> {" ".join(_sum)}
 </div>""",
     unsafe_allow_html=True,
@@ -1085,7 +1085,7 @@ else:
 st.markdown(
     f"""
     <div style="text-align:center; margin:1.6rem 0 0.4rem 0;">
-        <p style="margin:0 0 0.6rem 0; color:{LEGACY_GRAY}; font-size:1.05rem;">{cta_prompt}</p>
+        <p style="margin:0 0 0.6rem 0; color:inherit; font-size:1.05rem;">{cta_prompt}</p>
         <a href="https://lifeinsurancebrokeradvocate.com/contact" target="_blank" rel="noopener noreferrer"
            style="background:{PRIMARY_RED}; color:#ffffff; text-decoration:none; font-size:1.05rem; font-weight:600;
                   padding:0.7rem 2rem; border-radius:0.5rem; white-space:nowrap; box-shadow:0 1px 3px rgba(0,0,0,0.2);">
